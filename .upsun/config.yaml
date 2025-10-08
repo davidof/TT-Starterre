@@ -93,6 +93,9 @@ applications:
       "var/sessions":
         source: local
         source_path: sessions
+      "var/contacts":
+        source: local
+        source_path: contacts
 
     # Relations avec les services (seulement Redis)
     relationships:
