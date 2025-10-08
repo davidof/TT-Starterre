@@ -18,7 +18,7 @@ applications:
         - zip
         - redis
 
-    # Build hook - installation des dépendances et compilation des assets
+    # Build hook - installation des dépendances PHP uniquement
     hooks:
       build: |
         set -x -e
@@ -28,16 +28,6 @@ applications:
         
         # Installation des dépendances PHP avec Composer
         composer install --no-dev --optimize-autoloader --no-scripts
-        
-        # Installation Node.js et des dépendances frontend
-        curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
-        apt-get install -y nodejs
-        
-        # Installation des dépendances npm/yarn
-        npm ci --production=false
-        
-        # Compilation des assets avec Webpack Encore
-        npm run build
         
         # Optimisations Composer finales
         composer dump-autoload --optimize --classmap-authoritative
