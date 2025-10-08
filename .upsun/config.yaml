@@ -2,7 +2,6 @@ applications:
   app:
     type: php:8.4
 
-    root: public
     source:
       root: /
 
@@ -63,6 +62,7 @@ applications:
 
     # Configuration du serveur web
     web:
+      document_root: "public"
       locations:
         "/":
           root: "public"
@@ -92,9 +92,6 @@ applications:
         source: local
         source_path: sessions
 
-    # Configuration des disques
-    disk: 2048
-    
     # Relations avec les services
     relationships:
       database: "database:postgresql"
@@ -104,7 +101,6 @@ applications:
 services:
   database:
     type: postgresql:16
-    disk: 1024
     
   cache:
     type: redis:7.0
