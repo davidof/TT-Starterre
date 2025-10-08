@@ -1,0 +1,22 @@
+# Configuration des variables d'environnement pour Upsun
+# Ce fichier sera automatiquement lu par Symfony sur Upsun
+
+# Variables générées automatiquement par Upsun
+export APP_ENV=prod
+export APP_DEBUG=0
+
+# Base de données - Upsun génère automatiquement DATABASE_URL
+# Format: postgresql://user:password@host:port/dbname
+export DATABASE_URL=$POSTGRESQL_URL
+
+# Cache Redis - Upsun génère automatiquement REDIS_URL  
+export REDIS_URL=$REDIS_URL
+
+# Configuration Symfony spécifique
+export SYMFONY_ENV=prod
+
+# Configuration du cache
+export CACHE_DRIVER=redis
+
+# Configuration des sessions (utilise Redis)
+export SESSION_HANDLER_ID=cache.redis

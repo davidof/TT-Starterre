@@ -1,0 +1,120 @@
+applications:
+  app:
+    type: php:8.4
+
+    root: public
+    source:
+      root: /
+
+    # Variables d'environnement pour Symfony
+    variables:
+      env:
+        APP_ENV: prod
+        APP_SECRET: !upsun:secret APP_SECRET
+        
+    # Extensions PHP nécessaires
+    runtime:
+      extensions:
+        - intl
+        - pdo_pgsql
+        - zip
+        - redis
+
+    # Build hook - installation des dépendances et compilation des assets
+    hooks:
+      build: |
+        set -x -e
+        
+        # Installer le configurateur Symfony (recommandé pour Upsun)
+        curl -fs https://get.symfony.com/cloud/configurator | bash
+        
+        # Installation des dépendances PHP avec Composer
+        composer install --no-dev --optimize-autoloader --no-scripts
+        
+        # Installation Node.js et des dépendances frontend
+        curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+        apt-get install -y nodejs
+        
+        # Installation des dépendances npm/yarn
+        npm ci --production=false
+        
+        # Compilation des assets avec Webpack Encore
+        npm run build
+        
+        # Optimisations Composer finales
+        composer dump-autoload --optimize --classmap-authoritative
+        
+        # Préparation du cache Symfony
+        php bin/console cache:clear --env=prod --no-debug
+        php bin/console cache:warmup --env=prod
+
+      # Deploy hook - optimisations finales et migrations
+      deploy: |
+        set -x -e
+        
+        # Exécuter les migrations de base de données
+        php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+        
+        # Nettoyer et optimiser le cache pour la production
+        php bin/console cache:clear --env=prod --no-debug
+        php bin/console cache:warmup --env=prod
+        
+        # Optimisation des assets (si nécessaire)
+        php bin/console assets:install --env=prod --no-debug
+
+    # Configuration du serveur web
+    web:
+      locations:
+        "/":
+          root: "public"
+          passthru: "/index.php"
+          index:
+            - index.php
+          expires: 5m
+          scripts: true
+          allow: false
+          rules:
+            # Autoriser les fichiers spécifiques
+            \.(css|js|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$:
+              allow: true
+              expires: 1w
+            ^/index\.php$:
+              allow: true
+
+    # Montage des volumes persistants
+    mounts:
+      "var/cache":
+        source: local
+        source_path: cache
+      "var/log":
+        source: local
+        source_path: log
+      "var/sessions":
+        source: local
+        source_path: sessions
+
+    # Configuration des disques
+    disk: 2048
+    
+    # Relations avec les services
+    relationships:
+      database: "database:postgresql"
+      redis: "cache:redis"
+
+# Services de base de données et cache
+services:
+  database:
+    type: postgresql:16
+    disk: 1024
+    
+  cache:
+    type: redis:7.0
+
+# Routes
+routes:
+  "https://{default}/":
+    type: upstream
+    upstream: "app:http"
+    cache:
+      enabled: true
+      default_ttl: 0
