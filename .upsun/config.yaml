@@ -62,7 +62,6 @@ applications:
 
     # Configuration du serveur web
     web:
-      document_root: "public"
       locations:
         "/":
           root: "public"
