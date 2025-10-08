@@ -11,11 +11,10 @@ applications:
       env:
         APP_ENV: prod
 
-    # Extensions PHP nécessaires
+    # Extensions PHP nécessaires (sans pdo_pgsql)
     runtime:
       extensions:
         - intl
-        - pdo_pgsql
         - zip
         - redis
 
@@ -53,12 +52,9 @@ applications:
         php bin/console cache:clear --env=prod --no-debug
         php bin/console cache:warmup --env=prod
 
-      # Deploy hook - optimisations finales et migrations
+      # Deploy hook - optimisations finales (sans migrations)
       deploy: |
         set -x -e
-
-        # Exécuter les migrations de base de données
-        php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 
         # Nettoyer et optimiser le cache pour la production
         php bin/console cache:clear --env=prod --no-debug
@@ -98,15 +94,11 @@ applications:
         source: local
         source_path: sessions
 
-    # Relations avec les services
+    # Relations avec les services (seulement Redis)
     relationships:
-      database: "database:postgresql"
       redis: "cache:redis"
 
-# Services de base de données et cache
+# Services de cache seulement
 services:
-  database:
-    type: postgresql:16
-
   cache:
     type: redis:7.0
