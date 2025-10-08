@@ -1,4 +1,5 @@
 applications:
+  # Application principale PHP/Symfony avec Node.js pour les assets
   app:
     type: php:8.4
 
@@ -9,7 +10,7 @@ applications:
     variables:
       env:
         APP_ENV: prod
-        
+
     # Extensions PHP nécessaires
     runtime:
       extensions:
@@ -18,20 +19,36 @@ applications:
         - zip
         - redis
 
-    # Build hook - installation des dépendances PHP uniquement
+    # Dépendances système incluant Node.js
+    dependencies:
+      nodejs:
+        n: "*"
+
+    # Build hook - installation des dépendances PHP et compilation des assets
     hooks:
       build: |
         set -x -e
-        
+
         # Installer le configurateur Symfony (recommandé pour Upsun)
         curl -fs https://get.symfony.com/cloud/configurator | bash
-        
+
+        # Installation de Node.js via n (gestionnaire de versions)
+        export N_PREFIX=/app/.local
+        export PATH=$N_PREFIX/bin:$PATH
+        n 20
+
         # Installation des dépendances PHP avec Composer
         composer install --no-dev --optimize-autoloader --no-scripts
-        
+
+        # Installation des dépendances npm pour Webpack Encore
+        npm ci --production=false
+
+        # Compilation des assets avec Webpack Encore
+        npm run build
+
         # Optimisations Composer finales
         composer dump-autoload --optimize --classmap-authoritative
-        
+
         # Préparation du cache Symfony
         php bin/console cache:clear --env=prod --no-debug
         php bin/console cache:warmup --env=prod
@@ -39,15 +56,15 @@ applications:
       # Deploy hook - optimisations finales et migrations
       deploy: |
         set -x -e
-        
+
         # Exécuter les migrations de base de données
         php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
-        
+
         # Nettoyer et optimiser le cache pour la production
         php bin/console cache:clear --env=prod --no-debug
         php bin/console cache:warmup --env=prod
-        
-        # Optimisation des assets (si nécessaire)
+
+        # Optimisation des assets Symfony
         php bin/console assets:install --env=prod --no-debug
 
     # Configuration du serveur web
@@ -90,6 +107,6 @@ applications:
 services:
   database:
     type: postgresql:16
-    
+
   cache:
     type: redis:7.0
