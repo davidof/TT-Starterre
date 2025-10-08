@@ -1,0 +1,11 @@
+# Configuration des routes pour Upsun
+"https://{default}/":
+  type: upstream
+  upstream: "app:http"
+  cache:
+    enabled: true
+    default_ttl: 0
+
+"https://www.{default}/":
+  type: redirect
+  to: "https://{default}/"

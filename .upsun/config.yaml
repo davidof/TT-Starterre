@@ -10,7 +10,6 @@ applications:
     variables:
       env:
         APP_ENV: prod
-        APP_SECRET: !upsun:secret APP_SECRET
         
     # Extensions PHP nécessaires
     runtime:
@@ -109,12 +108,3 @@ services:
     
   cache:
     type: redis:7.0
-
-# Routes
-routes:
-  "https://{default}/":
-    type: upstream
-    upstream: "app:http"
-    cache:
-      enabled: true
-      default_ttl: 0
